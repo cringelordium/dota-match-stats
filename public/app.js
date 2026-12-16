@@ -28,6 +28,35 @@ function renderMatch(match) {
   result.hidden = false;
 }
 
+async function fetchMatch(matchId) {
+  const matchPath = `/api/matches/${encodeURIComponent(matchId)}`;
+  const response = await fetch(matchPath);
+
+  if (response.status === 429) {
+    let directResponse;
+    try {
+      directResponse = await fetch(
+        `https://api.opendota.com/api/matches/${encodeURIComponent(matchId)}`,
+        { headers: { accept: 'application/json' } },
+      );
+    } catch {
+      throw new Error('OpenDota ограничил запрос через сервер. Прямой запрос не удался; попробуйте позже.');
+    }
+
+    if (directResponse.status === 429) {
+      throw new Error('OpenDota временно ограничил запрос. Подождите немного и попробуйте снова.');
+    }
+    if (!directResponse.ok) {
+      throw new Error(`OpenDota вернул ошибку (${directResponse.status}). Попробуйте позже.`);
+    }
+    return directResponse.json();
+  }
+
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || 'Не удалось загрузить матч.');
+  return data;
+}
+
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
   const matchId = input.value.trim();
@@ -40,10 +69,7 @@ form.addEventListener('submit', async (event) => {
   result.hidden = true;
   form.querySelector('button').disabled = true;
   try {
-    const response = await fetch(`/api/matches/${encodeURIComponent(matchId)}`);
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || 'Не удалось загрузить матч.');
-    renderMatch(data);
+    renderMatch(await fetchMatch(matchId));
     status.textContent = '';
   } catch (error) {
     status.textContent = error.message;
