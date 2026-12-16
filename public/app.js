@@ -1,19 +1,7 @@
 const form = document.querySelector('#match-form');
-const input = document.querySelector('#match-id');
-const status = document.querySelector('#status');
-const result = document.querySelector('#result');
-const loadHistoryButton = document.querySelector('#load-history');
-const loadMoreButton = document.querySelector('#load-more');
-const historyElement = document.querySelector('#history');
-const heroSummary = document.querySelector('#hero-summary');
-const profileStatus = document.querySelector('#profile-status');
-const PAGE_SIZE = 50;
-let matchHistory = [];
-let historyOffset = 0;
-let heroNames = {};
-const formatNumber = (n) => new Intl.NumberFormat('ru-RU').format(n ?? 0);
 const formatDuration = (seconds = 0) => `${Math.floor(seconds / 60)} мин ${seconds % 60} сек`;
 function escapeHtml(value = '') { return String(value).replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[c]); }
+
 
 function renderMatch(match) {
   const players = (match.players ?? []).map((p) => {
@@ -25,6 +13,7 @@ function renderMatch(match) {
   result.innerHTML = `<div class="result-heading"><div><p class="eyebrow">МАТЧ ${formatNumber(match.match_id)}</p><h2>Победила команда «${winner}»</h2></div><a class="external-link" href="https://www.opendota.com/matches/${encodeURIComponent(match.match_id)}" target="_blank" rel="noreferrer">OpenDota ↗</a></div><div class="stats"><div><span>Продолжительность</span><strong>${formatDuration(match.duration)}</strong></div><div><span>Начало матча</span><strong>${date}</strong></div><div><span>Счёт Radiant</span><strong>${match.radiant_score ?? '—'}</strong></div><div><span>Счёт Dire</span><strong>${match.dire_score ?? '—'}</strong></div></div><div class="table-wrap"><table><thead><tr><th>Игрок</th><th>Команда</th><th>ID героя</th><th>У / С / П</th><th>ЗМ</th></tr></thead><tbody>${players || '<tr><td colspan="5">Список игроков недоступен.</td></tr>'}</tbody></table></div><p class="table-note">ЗМ — золото в минуту.</p>`;
   result.hidden = false;
 }
+
 
 async function requestOpenDota(proxyPath, directPath = proxyPath) {
   const response = await fetch(proxyPath);
@@ -41,14 +30,16 @@ async function requestOpenDota(proxyPath, directPath = proxyPath) {
 }
 function fetchMatch(id) { const path = `/matches/${encodeURIComponent(id)}`; return requestOpenDota(`/api${path}`, path); }
 
+
 async function fetchProfileMatches(offset) {
   const query = new URLSearchParams({ limit: PAGE_SIZE, offset });
-  const fields = ['gold_per_min','xp_per_min','last_hits','denies','hero_damage','tower_damage','hero_healing','level'];
+  const fields = ['hero_id','start_time','duration','kills','deaths','assists','gold_per_min','xp_per_min','last_hits','denies','hero_damage','tower_damage','hero_healing','level'];
   for (const field of fields) query.append('project', field);
   const directQuery = new URLSearchParams(query);
   directQuery.append('significant', '0');
   return requestOpenDota(`/api/profile-matches?${query}`, `/players/147730644/matches?${directQuery}`);
 }
+
 
 function renderProfile() {
   const heroes = new Map();
@@ -77,6 +68,7 @@ function renderProfile() {
   historyElement.querySelectorAll('[data-match-id]').forEach((b)=>b.addEventListener('click',async()=>{status.textContent='Загружаю подробности матча…';result.hidden=true;try{renderMatch(await fetchMatch(b.dataset.matchId));status.textContent='';result.scrollIntoView({behavior:'smooth',block:'start'});}catch(e){status.textContent=e.message;}}));
 }
 
+
 async function loadMatches(reset=false) {
   if(reset){matchHistory=[];historyOffset=0;}
   loadHistoryButton.disabled=true;loadMoreButton.disabled=true;
@@ -90,15 +82,3 @@ async function loadMatches(reset=false) {
     loadMoreButton.hidden=matches.length<PAGE_SIZE;
     profileStatus.textContent=matches.length?`Загружено матчей: ${formatNumber(matchHistory.length)}.`:'Больше матчей не найдено.';
   }catch(e){profileStatus.textContent=e.message;}
-  finally{loadHistoryButton.disabled=false;loadMoreButton.disabled=false;}
-}
-loadHistoryButton.addEventListener('click',()=>loadMatches(true));
-loadMoreButton.addEventListener('click',()=>loadMatches());
-
-form.addEventListener('submit',async(event)=>{
-  event.preventDefault();const id=input.value.trim();
-  if(!/^\d{1,20}$/.test(id)){status.textContent='ID матча должен содержать только цифры.';result.hidden=true;return;}
-  status.textContent='Загружаю данные матча…';result.hidden=true;form.querySelector('button').disabled=true;
-  try{renderMatch(await fetchMatch(id));status.textContent='';}catch(e){status.textContent=e.message;}
-  finally{form.querySelector('button').disabled=false;}
-});
