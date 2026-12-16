@@ -82,8 +82,6 @@ async function loadMatches(reset=false) {
     loadMoreButton.hidden=matches.length<PAGE_SIZE;
     profileStatus.textContent=matches.length?`Загружено матчей: ${formatNumber(matchHistory.length)}.`:'Больше матчей не найдено.';
   }catch(e){profileStatus.textContent=e.message;}
-
-  } catch (error) { profileStatus.textContent = error.message; }
   finally { loadHistoryButton.disabled = false; loadMoreButton.disabled = false; }
 }
 
