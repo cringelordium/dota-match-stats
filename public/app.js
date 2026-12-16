@@ -3,6 +3,9 @@ const profileStatus = document.querySelector('#profile-status');
 const heroDetail = document.querySelector('#hero-detail');
 const detailContent = document.querySelector('#hero-detail-content');
 const loadMoreButton = document.querySelector('#load-more');
+const matchDialog = document.querySelector('#match-dialog');
+const matchDialogContent = document.querySelector('#match-dialog-content');
+const matchDialogTitle = document.querySelector('#match-dialog-title');
 
 const ACCOUNT_ID = '147730644';
 const PAGE_SIZE = 50;
@@ -26,6 +29,9 @@ let selectedHeroId = null;
 let requestToken = 0;
 let heroNames = {};
 let heroImages = {};
+let itemNames = {};
+const matchDetailCache = new Map();
+const counterAnalysis = new Map();
 
 const fmt = (value, digits = 0) => value == null || Number.isNaN(Number(value))
   ? '—'
@@ -67,6 +73,86 @@ async function fetchJson(proxyPath, directPath = proxyPath) {
   const data = await response.json();
   if (!response.ok) throw new Error(data.error || 'Не удалось загрузить данные OpenDota.');
   return data;
+}
+
+async function loadItemNames() {
+  if (Object.keys(itemNames).length) return;
+  try {
+    const items = await fetchJson('/items', '/constants/items');
+    itemNames = Object.fromEntries(Object.entries(items).map(([key, item]) => [
+      Number(item.id), item.dname || item.localized_name || key.replace(/^item_/, '').replaceAll('_', ' '),
+    ]));
+  } catch { /* Show item IDs if the discovery endpoint is unavailable. */ }
+}
+
+async function loadMatchDetails(matchId) {
+  if (matchDetailCache.has(Number(matchId))) return matchDetailCache.get(Number(matchId));
+  const detail = await fetchJson(`/matches/${encodeURIComponent(matchId)}`, `/matches/${encodeURIComponent(matchId)}`);
+  matchDetailCache.set(Number(matchId), detail);
+  return detail;
+}
+
+function itemName(id) {
+  if (!id) return '';
+  return itemNames[Number(id)] || `Предмет #${id}`;
+}
+
+function playerForHistoryMatch(detail, historyMatch) {
+  return (detail.players || []).find((player) => Number(player.player_slot) === Number(historyMatch.player_slot))
+    || (detail.players || []).find((player) => Number(player.account_id) === Number(ACCOUNT_ID));
+}
+
+function itemPurchaseMarkup(player) {
+  const purchases = [...(player?.purchase_log || [])]
+    .filter((purchase) => Number(purchase.item_id) > 0)
+    .sort((a, b) => Number(a.time) - Number(b.time));
+  if (!purchases.length) return '<p class="table-note">Журнал покупок отсутствует: матч не распарсен или OpenDota не сохранила эти данные.</p>';
+  return `<div class="purchase-timeline">${purchases.map((purchase) => `<div><time>${durationText(Math.max(0, Number(purchase.time)))}</time><span>${escapeHtml(itemName(purchase.item_id))}</span></div>`).join('')}</div>`;
+}
+
+function playerItemsMarkup(player) {
+  const slots = ['item_0', 'item_1', 'item_2', 'item_3', 'item_4', 'item_5', 'backpack_0', 'backpack_1', 'backpack_2', 'item_neutral'];
+  const names = slots.map((slot) => Number(player?.[slot]) ? itemName(player[slot]) : '').filter(Boolean);
+  return names.length ? names.map((name) => `<span class="item-chip">${escapeHtml(name)}</span>`).join('') : '<span class="muted">Нет данных о предметах</span>';
+}
+
+function renderMatchDialog(detail, historyMatch) {
+  const matchId = Number(detail.match_id || historyMatch.match_id);
+  const players = [...(detail.players || [])].sort((a, b) => Number(a.player_slot) - Number(b.player_slot));
+  const mine = playerForHistoryMatch(detail, historyMatch);
+  const won = winFor(historyMatch);
+  matchDialogTitle.textContent = `Матч ${fmt(matchId)}`;
+  const playerRows = (radiant) => players.filter((p) => (Number(p.player_slot) < 128) === radiant).map((player) => {
+    const isMe = Number(player.player_slot) === Number(historyMatch.player_slot)
+      || Number(player.account_id) === Number(ACCOUNT_ID);
+    const name = isMe ? 'Вы' : (heroNames[player.hero_id] || HEROES.find((hero) => hero.id === Number(player.hero_id))?.name || `Герой #${player.hero_id}`);
+    return `<tr class="${isMe ? 'own-player' : ''}"><td>${escapeHtml(name)}</td><td>${fmt(player.kills)}/${fmt(player.deaths)}/${fmt(player.assists)}</td><td>${fmt(player.gold_per_min)}</td><td>${fmt(player.xp_per_min)}</td><td>${fmt(player.last_hits)} / ${fmt(player.denies)}</td><td>${fmt(player.net_worth)}</td><td>${fmt(player.hero_damage)}</td><td><div class="item-chip-list">${playerItemsMarkup(player)}</div></td></tr>`;
+  }).join('') || '<tr><td colspan="8">Данные игроков отсутствуют.</td></tr>';
+  const matchDate = detail.start_time ? new Date(detail.start_time * 1000).toLocaleString('ru-RU') : '—';
+  const result = won == null ? 'Результат не определён' : won ? 'Победа' : 'Поражение';
+  const teamfights = (detail.teamfights || []).slice(0, 8).map((fight, index) => `<span>Драка ${index + 1} · ${durationText(Number(fight.start || 0))} · ${fmt(fight.deaths || 0)} смертей</span>`).join('');
+  const objectives = (detail.objectives || []).slice(0, 30).map((objective) => `<span>${escapeHtml(String(objective.type || 'Событие').replaceAll('_', ' '))} · ${objective.time == null ? 'время неизвестно' : durationText(Number(objective.time))}</span>`).join('');
+  matchDialogContent.innerHTML = `<p class="match-summary">${matchDate} · ${result} · ${fmt(detail.radiant_score)} : ${fmt(detail.dire_score)} · ${durationText(Number(detail.duration))}</p>
+    ${players.length ? `<section class="dialog-section"><h3>Radiant</h3><div class="table-wrap"><table class="detail-player-table"><thead><tr><th>Игрок / герой</th><th>У/С/П</th><th>GPM</th><th>XPM</th><th>Доб./отказ.</th><th>Богатство</th><th>Урон героям</th><th>Слоты предметов</th></tr></thead><tbody>${playerRows(true)}</tbody></table></div></section>
+    <section class="dialog-section"><h3>Dire</h3><div class="table-wrap"><table class="detail-player-table"><thead><tr><th>Игрок / герой</th><th>У/С/П</th><th>GPM</th><th>XPM</th><th>Доб./отказ.</th><th>Богатство</th><th>Урон героям</th><th>Слоты предметов</th></tr></thead><tbody>${playerRows(false)}</tbody></table></div></section>` : '<p class="error-state">Подробные данные матча ещё не распарсены OpenDota.</p>'}
+    <section class="dialog-section"><h3>Тайминг предметов · ваш ${escapeHtml(heroNames[mine?.hero_id] || 'герой')}</h3>${itemPurchaseMarkup(mine)}</section>
+    ${teamfights ? `<section class="dialog-section"><h3>Командные драки</h3><div class="tag-list">${teamfights}</div></section>` : ''}
+    ${objectives ? `<section class="dialog-section"><h3>Цели и события</h3><div class="tag-list">${objectives}</div></section>` : ''}
+    <p class="table-note">Детализация зависит от того, успела ли OpenDota разобрать матч из публичных игровых данных.</p>`;
+  if (typeof matchDialog.showModal === 'function') matchDialog.showModal();
+}
+
+async function openMatchDetails(match) {
+  matchDialogTitle.textContent = `Матч ${fmt(match.match_id)}`;
+  matchDialogContent.innerHTML = '<p class="loading-state">Загружаю подробную статистику матча…</p>';
+  if (typeof matchDialog.showModal === 'function') matchDialog.showModal();
+  try {
+    await loadItemNames();
+    const detail = await loadMatchDetails(match.match_id);
+    renderMatchDialog(detail, match);
+  } catch (error) {
+    matchDialogContent.innerHTML = `<p class="error-state">${escapeHtml(error.message)}</p><a class="external-link" href="https://www.opendota.com/matches/${encodeURIComponent(match.match_id)}" target="_blank" rel="noreferrer">Открыть матч на OpenDota ↗</a>`;
+  }
 }
 
 function imageFor(hero) {
@@ -251,12 +337,11 @@ function renderMatchRows(matches) {
   return matches.map((match) => {
     const win = winFor(match);
     const outcome = win == null ? 'Нет данных' : win ? 'Победа' : 'Поражение';
-    const matchUrl = `https://www.opendota.com/matches/${encodeURIComponent(match.match_id)}`;
     const date = match.start_time ? new Date(match.start_time * 1000).toLocaleString('ru-RU') : '—';
     const leaver = Number(match.leaver_status) > 0 ? ' · Был выход из игры' : '';
     return `<tr>
       <td>${date}</td>
-      <td><a class="match-link" href="${matchUrl}" target="_blank" rel="noreferrer">${fmt(match.match_id)} ↗</a></td>
+      <td><button class="match-link match-open" type="button" data-match-id="${escapeHtml(match.match_id)}">${fmt(match.match_id)} ⌕</button></td>
       <td class="${win === true ? 'win' : win === false ? 'loss' : ''}">${outcome}</td>
       <td>${getSide(match)}</td>
       <td>${durationText(Number(match.duration))}</td>
@@ -274,6 +359,113 @@ function renderMatchRows(matches) {
       </div></details></td>
     </tr>`;
   }).join('');
+}
+
+function renderAnalysisPanels(heroId) {
+  const matches = histories.get(heroId) || [];
+  const state = counterAnalysis.get(heroId);
+  const opponents = state?.results || [];
+  const opponentRows = opponents.length
+    ? opponents.slice(0, 3).map((row, index) => `<span><b>${index + 1}. ${escapeHtml(heroNames[row.heroId] || `Герой #${row.heroId}`)}</b> · проиграно ${row.losses} из ${row.played} встреч (${Math.round(row.losses / row.played * 100)}%)</span>`).join('')
+    : '<span>Пока нет расчёта. Анализ использует распарсенные матчи из загруженной истории.</span>';
+  const status = state?.loading
+    ? `Загружаю подробности: ${state.processed} из ${state.total} матчей${state.skipped ? ` · пропущено ${state.skipped}` : ''}. Запросы идут по одному, чтобы не перегружать бесплатный API.`
+    : state?.error || (state?.results ? `Посчитано по ${state.processed} матчам${state.skipped ? ` · ${state.skipped} без подробных данных` : ''}.` : `Можно проанализировать ${matches.length} загруженных матчей; сперва загрузи ещё страницы истории для большего охвата.`);
+  const buttonText = state?.loading ? 'Считаю…' : `Рассчитать по ${fmt(matches.length)} загруженным матчам`;
+  const timings = getItemTimingRows(heroId);
+  const timingRows = timings.length ? timings.map((row) => `<tr><td>${escapeHtml(itemName(row.itemId))}</td><td>${durationText(row.median)}</td><td>${row.early.count ? `${Math.round(row.early.wins / row.early.count * 100)}% · ${row.early.count}` : '—'}</td><td>${row.late.count ? `${Math.round(row.late.wins / row.late.count * 100)}% · ${row.late.count}` : '—'}</td><td>${row.delta == null ? 'мало матчей' : `${row.delta > 0 ? '+' : ''}${row.delta} п.п.`}</td></tr>`).join('')
+    : '<tr><td colspan="5">Сначала рассчитай анализ соперников: он также соберёт журналы покупок по загруженным матчам.</td></tr>';
+  return `<section class="analysis-grid">
+    <div class="analysis-panel"><h4>Сложные соперники</h4><p>Топ героев, против которых чаще всего проиграны матчи в этой выборке.</p><div class="tag-list counter-results">${opponentRows}</div><p class="analysis-status" id="analysis-status-${heroId}" role="status">${escapeHtml(status)}</p><button class="analysis-button" type="button" data-analyze-hero="${heroId}" ${state?.loading || !matches.length ? 'disabled' : ''}>${buttonText}</button></div>
+    <div class="analysis-panel"><h4>Тайминги предметов</h4><p>Медианное время покупки и винрейт при покупке раньше/позже медианы. Связь со временем не означает, что ранняя покупка сама по себе вызывает победу.</p><div class="table-wrap timing-table"><table><thead><tr><th>Предмет</th><th>Медиана</th><th>Раньше · %/игры</th><th>Позже · %/игры</th><th>Разница</th></tr></thead><tbody>${timingRows}</tbody></table></div><p class="table-note">В расчёт входят распарсенные матчи и предметы с минимум 5 покупками.</p></div>
+  </section>`;
+}
+
+function getItemTimingRows(heroId) {
+  const observations = new Map();
+  for (const match of histories.get(heroId) || []) {
+    const detail = matchDetailCache.get(Number(match.match_id));
+    const player = detail && playerForHistoryMatch(detail, match);
+    if (!player?.purchase_log) continue;
+    const firstByItem = new Map();
+    for (const purchase of player.purchase_log) {
+      const itemId = Number(purchase.item_id);
+      const time = Number(purchase.time);
+      if (itemId > 0 && Number.isFinite(time) && !firstByItem.has(itemId)) firstByItem.set(itemId, time);
+    }
+    for (const [itemId, time] of firstByItem) {
+      if (!observations.has(itemId)) observations.set(itemId, []);
+      observations.get(itemId).push({ time, won: winFor(match) === true });
+    }
+  }
+  return [...observations.entries()].filter(([, rows]) => rows.length >= 5).map(([itemId, rows]) => {
+    const sortedTimes = rows.map((row) => row.time).sort((a, b) => a - b);
+    const median = sortedTimes[Math.floor(sortedTimes.length / 2)];
+    const earlyRows = rows.filter((row) => row.time < median);
+    const lateRows = rows.filter((row) => row.time >= median);
+    const early = { count: earlyRows.length, wins: earlyRows.filter((row) => row.won).length };
+    const late = { count: lateRows.length, wins: lateRows.filter((row) => row.won).length };
+    const delta = early.count >= 2 && late.count >= 2
+      ? Math.round((early.wins / early.count - late.wins / late.count) * 100)
+      : null;
+    return { itemId, median, early, late, delta, count: rows.length };
+  }).sort((a, b) => b.count - a.count).slice(0, 12);
+}
+
+async function analyzeMatchups(heroId) {
+  const matches = histories.get(heroId) || [];
+  await loadItemNames();
+  const state = { loading: true, processed: 0, total: matches.length, skipped: 0, results: null };
+  counterAnalysis.set(heroId, state);
+  const statusNode = document.querySelector(`#analysis-status-${heroId}`);
+  const button = document.querySelector(`[data-analyze-hero="${heroId}"]`);
+  if (button) { button.disabled = true; button.textContent = 'Считаю…'; }
+  const heroCounts = new Map();
+  let lastFetchAt = 0;
+  try {
+    for (const match of matches) {
+      try {
+        if (!matchDetailCache.has(Number(match.match_id))) {
+          const wait = Math.max(0, 1100 - (Date.now() - lastFetchAt));
+          if (wait) await new Promise((resolve) => setTimeout(resolve, wait));
+          lastFetchAt = Date.now();
+        }
+        const detail = await loadMatchDetails(match.match_id);
+        const ownPlayer = playerForHistoryMatch(detail, match);
+        if (!ownPlayer || !Array.isArray(detail.players)) {
+          state.skipped++;
+        } else {
+          const lost = winFor(match) === false;
+          for (const enemy of detail.players) {
+            const enemySlot = Number(enemy.player_slot);
+            if (!Number.isInteger(enemySlot) || (enemySlot < 128) === (Number(ownPlayer.player_slot) < 128)) continue;
+            const heroId = Number(enemy.hero_id);
+            if (!heroId) continue;
+            const tally = heroCounts.get(heroId) || { played: 0, losses: 0 };
+            tally.played++;
+            if (lost) tally.losses++;
+            heroCounts.set(heroId, tally);
+          }
+        }
+      } catch (error) {
+        state.skipped++;
+        if (/ограничил|429/i.test(error?.message || '')) throw error;
+      }
+      state.processed++;
+      if (state.processed % 5 === 0 || state.processed === state.total) {
+        const currentStatus = document.querySelector(`#analysis-status-${heroId}`);
+        if (currentStatus) currentStatus.textContent = `Загружено ${state.processed} из ${state.total} · без подробностей: ${state.skipped}. Запросы идут по одному.`;
+      }
+    }
+    state.results = [...heroCounts.entries()].map(([id, value]) => ({ heroId: id, ...value }))
+      .filter((row) => row.played >= 3)
+      .sort((a, b) => b.losses - a.losses || (b.losses / b.played) - (a.losses / a.played));
+  } catch (error) {
+    state.error = error.message;
+  } finally {
+    state.loading = false;
+    if (selectedHeroId === heroId) renderHeroDetail(heroId);
+  }
 }
 
 function renderHeroDetail(heroId) {
@@ -313,15 +505,27 @@ function renderHeroDetail(heroId) {
       ${metric('Победы в загруженных', fmt(loadedWins), `${matches.length ? Math.round(loadedWins / matches.length * 100) : 0}% этой страницы истории`)}
     </div>
     ${renderSideAndLane(matches)}
+    ${renderAnalysisPanels(heroId)}
     <section class="trend-panel"><div class="trend-heading"><div><h4>Динамика последних игр</h4><p>До 20 матчей; каждая линия нормирована отдельно, чтобы показать направление.</p></div><div class="chart-legend"><span><i class="legend-gpm"></i>GPM</span><span><i class="legend-xpm"></i>XPM</span></div></div><div class="trend-row"><b>GPM</b>${makeSparkline(chartMatches, 'gold_per_min', '#e96545', 'GPM')}</div><div class="trend-row"><b>XPM</b>${makeSparkline(chartMatches, 'xp_per_min', '#80d6b2', 'XPM')}</div></section>
     <div class="history-heading"><div><h4>Матчи на ${escapeHtml(heroNames[heroId] || hero.name)}</h4><p>Показаны ${fmt(matches.length)} из ${fmt(games)} матчей. Средние и графики обновляются по мере загрузки страниц.</p></div><span class="page-chip">${fmt(matches.length)} загружено</span></div>
     <div class="table-wrap history-table"><table><thead><tr><th>Дата</th><th>Матч</th><th>Результат</th><th>Команда</th><th>Время</th><th>У/С/П</th><th>KDA</th><th>GPM</th><th>XPM</th><th>Доб./Отказ.</th><th>Подробности</th></tr></thead><tbody>${columns || '<tr><td colspan="11">Матчи не найдены.</td></tr>'}</tbody></table></div>
     <p class="table-note">Точные общие матчи и победы берутся из сводки OpenDota. Подробные средние, график и список формируются по загруженным страницам (по 50 матчей); отдельные поля могут отсутствовать для непарсенных игр.</p>`;
+  detailContent.querySelectorAll('[data-match-id]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const match = matches.find((row) => String(row.match_id) === button.dataset.matchId);
+      if (match) openMatchDetails(match);
+    });
+  });
+  detailContent.querySelector(`[data-analyze-hero="${heroId}"]`)?.addEventListener('click', () => analyzeMatchups(heroId));
   loadMoreButton.hidden = !hasMore.get(heroId);
 }
 
 loadMoreButton.addEventListener('click', () => {
   if (selectedHeroId != null) loadHeroMatches(selectedHeroId, false, requestToken);
+});
+matchDialog.querySelector('.dialog-close').addEventListener('click', () => matchDialog.close());
+matchDialog.addEventListener('click', (event) => {
+  if (event.target === matchDialog) matchDialog.close();
 });
 
 async function loadAll() {

@@ -8,7 +8,7 @@
   <meta name="description" content="Подробная статистика матчей Naga Siren, Terrorblade и Phantom Lancer для одного Dota 2 аккаунта.">
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/profile.css">
-  <script src="/app.js?v=three-hero-dashboard-1" defer></script>
+  <script src="/app.js?v=match-detail-v1" defer></script>
 </head>
 <body>
   <main class="page">
@@ -36,7 +36,14 @@
       </section>
     </section>
 
-    <footer>Данные предоставлены <a href="https://www.opendota.com/" target="_blank" rel="noreferrer">OpenDota</a></footer>
+  <dialog id="match-dialog" class="match-dialog" aria-labelledby="match-dialog-title">
+    <div class="match-dialog-head">
+      <div><p class="eyebrow">ПОЛНАЯ СТАТИСТИКА МАТЧА</p><h2 id="match-dialog-title">Матч</h2></div>
+      <button class="dialog-close" type="button" aria-label="Закрыть">×</button>
+    </div>
+    <div id="match-dialog-content" class="match-dialog-content"></div>
+  </dialog>
+  <footer>Данные предоставлены <a href="https://www.opendota.com/" target="_blank" rel="noreferrer">OpenDota</a></footer>
   </main>
 </body>
 </html>
