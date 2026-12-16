@@ -15,9 +15,20 @@ export async function onRequest({ params, env }) {
     });
 
     if (!response.ok) {
-      return response.status === 404
-        ? json({ error: 'Матч не найден или данные пока недоступны.' }, 404)
-        : json({ error: `OpenDota вернул ошибку (${response.status}). Попробуйте позже.` }, 502);
+      if (response.status === 404) {
+        return json({ error: 'Матч не найден или данные пока недоступны.' }, 404);
+      }
+      if (response.status === 429) {
+        const headers = new Headers();
+        const retryAfter = response.headers.get('retry-after');
+        if (retryAfter) headers.set('retry-after', retryAfter);
+        return json(
+          { error: 'OpenDota временно ограничил запрос через сервер.' },
+          429,
+          headers,
+        );
+      }
+      return json({ error: `OpenDota вернул ошибку (${response.status}). Попробуйте позже.` }, 502);
     }
 
     return new Response(response.body, {
@@ -31,6 +42,6 @@ export async function onRequest({ params, env }) {
   }
 }
 
-function json(body, status) {
-  return Response.json(body, { status });
+function json(body, status, headers) {
+  return Response.json(body, { status, headers });
 }
