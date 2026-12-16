@@ -1,19 +1,20 @@
-# Dota Match Stats
+# Dota Hero Stats
 
-A small Dota 2 match statistics viewer built as a portfolio project. It uses the OpenDota API and is deployed on Cloudflare Pages.
+A Dota 2 statistics dashboard focused on three heroes: Naga Siren, Terrorblade, and Phantom Lancer. It uses the OpenDota API and runs on Cloudflare Pages.
 
 **Live demo:** https://dota-match-stats.pages.dev/
 
-The interface is currently in Russian. This project is a work in progress.
+The interface is in Russian and currently shows the configured Steam account 147730644. This project is a work in progress.
 
 ## Features
 
-- Look up a match by its ID and view team scores, match duration, start time, player teams, heroes, K/D/A, and GPM.
-- Browse match history for one configured Steam account (ID 147730644), 50 matches at a time.
-- Compare per-hero win rate, KDA, average GPM, average XPM, and last hits against the account's overall averages.
-- Cache profile history at the Cloudflare edge for five minutes to reduce repeated upstream requests.
+- Hero cards show lifetime match and win counts for the three selected heroes.
+- Select a hero portrait to load its match history directly from OpenDota, in pages of 50.
+- View K/D/A, KDA, GPM, XPM, last hits, denies, hero damage, tower damage, healing, level, match duration, side, lane role, and other match information where available.
+- Review recent GPM and XPM trends, win rate by side, and lane-role distribution.
+- Cloudflare caches hero aggregates and match-history pages to reduce repeated API calls.
 
-The profile endpoint currently serves this configured account to all visitors. Match details can be looked up by any visitor using a match ID. OpenDota data availability depends on profile privacy and match processing.
+Lifetime games and wins come from OpenDota's player-heroes summary. Detailed averages and trends use the match pages loaded for the selected hero. Some details are unavailable for unparsed or private matches.
 
 ## Tech stack
 
@@ -33,9 +34,9 @@ Wrangler prints the local URL (usually http://localhost:8788).
 
 ## Environment variables
 
-An OpenDota API key is optional. Basic requests work without one. To use a key locally, copy .dev.vars.example to .dev.vars and set OPENDOTA_API_KEY. The local .dev.vars file is ignored by Git.
+An OpenDota API key is optional. To use one locally, copy .dev.vars.example to .dev.vars and set OPENDOTA_API_KEY. The local .dev.vars file is ignored by Git.
 
-For Cloudflare Pages, add OPENDOTA_API_KEY in the project's environment variable settings and mark it as a secret. Never commit real keys or credentials. The repository contains only a blank example file.
+For Cloudflare Pages, add OPENDOTA_API_KEY in the project's environment variable settings and mark it as a secret. Never commit real keys or credentials.
 
 ## Deploy on Cloudflare Pages
 
@@ -46,11 +47,11 @@ Connect this GitHub repository to Cloudflare Pages with these settings:
 - Build output directory: public
 - Functions directory: functions/ (detected automatically)
 
-Cloudflare Pages builds the static interface and deploys the Functions alongside it. New commits on the production branch trigger a deployment.
+New commits on the production branch trigger deployment.
 
 ## API flow
 
-The browser calls same-origin /api routes. Cloudflare Pages Functions validate the input, optionally attach the server-side OpenDota key, and forward requests to OpenDota. The key is never sent to the browser.
+The dashboard requests lifetime hero counts from /api/profile-heroes. When a hero is selected, it requests /api/profile-matches?hero_id=...; the function accepts only the three configured hero IDs and forwards the request to this account's OpenDota history. The API key, if configured, is added only on the server.
 
 ## License
 
