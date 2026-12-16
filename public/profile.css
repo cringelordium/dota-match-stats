@@ -90,6 +90,11 @@
 .own-player{background:#1b302c;color:var(--green)}
 .item-chip-list{display:flex;flex-wrap:wrap;gap:4px;max-width:250px}
 .item-chip{display:inline-flex;padding:4px 6px;border-radius:6px;background:#263746;color:#c5d0d8;font-size:9px;white-space:nowrap}
+.player-more{margin-top:8px;min-width:145px}
+.player-more summary{color:var(--green);cursor:pointer;font-size:10px}
+.player-more-grid{display:grid;grid-template-columns:repeat(2,minmax(100px,1fr));gap:5px;margin-top:7px;white-space:normal}
+.player-more-grid span{display:flex;flex-direction:column;gap:3px;color:var(--muted);font-size:9px}
+.player-more-grid b{color:var(--text);font-size:10px}
 .muted{color:var(--muted)}
 .purchase-timeline{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .purchase-timeline>div{display:flex;gap:10px;align-items:center;padding:7px 9px;border-radius:7px;background:#18232e;font-size:11px}

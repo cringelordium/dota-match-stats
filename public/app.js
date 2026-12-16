@@ -126,15 +126,25 @@ function renderMatchDialog(detail, historyMatch) {
     const isMe = Number(player.player_slot) === Number(historyMatch.player_slot)
       || Number(player.account_id) === Number(ACCOUNT_ID);
     const name = isMe ? 'Вы' : (heroNames[player.hero_id] || HEROES.find((hero) => hero.id === Number(player.hero_id))?.name || `Герой #${player.hero_id}`);
-    return `<tr class="${isMe ? 'own-player' : ''}"><td>${escapeHtml(name)}</td><td>${fmt(player.kills)}/${fmt(player.deaths)}/${fmt(player.assists)}</td><td>${fmt(player.gold_per_min)}</td><td>${fmt(player.xp_per_min)}</td><td>${fmt(player.last_hits)} / ${fmt(player.denies)}</td><td>${fmt(player.net_worth)}</td><td>${fmt(player.hero_damage)}</td><td><div class="item-chip-list">${playerItemsMarkup(player)}</div></td></tr>`;
+    const extendedFields = [
+      ['Уровень', player.level], ['Золото потрачено', player.gold_spent], ['Урон строениям', player.tower_damage],
+      ['Лечение героев', player.hero_healing], ['Оглушения, сек.', player.stuns == null ? null : fmt(player.stuns, 1)],
+      ['Участие в драках', player.teamfight_participation == null ? null : `${fmt(Number(player.teamfight_participation) * 100)}%`],
+      ['APM', player.actions_per_min], ['Варды поставлено', player.wards_placed], ['Варды уничтожено', player.wards_killed],
+      ['Убийства Рошана', player.roshan_kills], ['Убийства башен', player.tower_kills], ['Выкупы', player.buyback_count],
+      ['Позиция на линии', player.lane_role == null ? null : getLaneLabel(player.lane_role)],
+      ['Размер группы', player.party_size], ['Событий в журнале покупок', player.purchase_log?.length],
+    ].filter(([, value]) => value != null);
+    const extraMarkup = extendedFields.length ? `<details class="player-more"><summary>Доп. показатели</summary><div class="player-more-grid">${extendedFields.map(([label, value]) => `<span>${escapeHtml(label)}<b>${escapeHtml(String(value))}</b></span>`).join('')}</div></details>` : '';
+    return `<tr class="${isMe ? 'own-player' : ''}"><td>${escapeHtml(name)}</td><td>${fmt(player.kills)}/${fmt(player.deaths)}/${fmt(player.assists)}</td><td>${fmt(player.gold_per_min)}</td><td>${fmt(player.xp_per_min)}</td><td>${fmt(player.last_hits)} / ${fmt(player.denies)}</td><td>${fmt(player.net_worth)}</td><td>${fmt(player.hero_damage)}</td><td><div class="item-chip-list">${playerItemsMarkup(player)}</div>${extraMarkup}</td></tr>`;
   }).join('') || '<tr><td colspan="8">Данные игроков отсутствуют.</td></tr>';
   const matchDate = detail.start_time ? new Date(detail.start_time * 1000).toLocaleString('ru-RU') : '—';
   const result = won == null ? 'Результат не определён' : won ? 'Победа' : 'Поражение';
   const teamfights = (detail.teamfights || []).slice(0, 8).map((fight, index) => `<span>Драка ${index + 1} · ${durationText(Number(fight.start || 0))} · ${fmt(fight.deaths || 0)} смертей</span>`).join('');
   const objectives = (detail.objectives || []).slice(0, 30).map((objective) => `<span>${escapeHtml(String(objective.type || 'Событие').replaceAll('_', ' '))} · ${objective.time == null ? 'время неизвестно' : durationText(Number(objective.time))}</span>`).join('');
   matchDialogContent.innerHTML = `<p class="match-summary">${matchDate} · ${result} · ${fmt(detail.radiant_score)} : ${fmt(detail.dire_score)} · ${durationText(Number(detail.duration))}</p>
-    ${players.length ? `<section class="dialog-section"><h3>Radiant</h3><div class="table-wrap"><table class="detail-player-table"><thead><tr><th>Игрок / герой</th><th>У/С/П</th><th>GPM</th><th>XPM</th><th>Доб./отказ.</th><th>Богатство</th><th>Урон героям</th><th>Слоты предметов</th></tr></thead><tbody>${playerRows(true)}</tbody></table></div></section>
-    <section class="dialog-section"><h3>Dire</h3><div class="table-wrap"><table class="detail-player-table"><thead><tr><th>Игрок / герой</th><th>У/С/П</th><th>GPM</th><th>XPM</th><th>Доб./отказ.</th><th>Богатство</th><th>Урон героям</th><th>Слоты предметов</th></tr></thead><tbody>${playerRows(false)}</tbody></table></div></section>` : '<p class="error-state">Подробные данные матча ещё не распарсены OpenDota.</p>'}
+    ${players.length ? `<section class="dialog-section"><h3>Radiant</h3><div class="table-wrap"><table class="detail-player-table"><thead><tr><th>Герой</th><th>У/С/П</th><th>GPM</th><th>XPM</th><th>Доб./отказ.</th><th>Богатство</th><th>Урон героям</th><th>Предметы и другие показатели</th></tr></thead><tbody>${playerRows(true)}</tbody></table></div></section>
+    <section class="dialog-section"><h3>Dire</h3><div class="table-wrap"><table class="detail-player-table"><thead><tr><th>Герой</th><th>У/С/П</th><th>GPM</th><th>XPM</th><th>Доб./отказ.</th><th>Богатство</th><th>Урон героям</th><th>Предметы и другие показатели</th></tr></thead><tbody>${playerRows(false)}</tbody></table></div></section>` : '<p class="error-state">Подробные данные матча ещё не распарсены OpenDota.</p>'}
     <section class="dialog-section"><h3>Тайминг предметов · ваш ${escapeHtml(heroNames[mine?.hero_id] || 'герой')}</h3>${itemPurchaseMarkup(mine)}</section>
     ${teamfights ? `<section class="dialog-section"><h3>Командные драки</h3><div class="tag-list">${teamfights}</div></section>` : ''}
     ${objectives ? `<section class="dialog-section"><h3>Цели и события</h3><div class="tag-list">${objectives}</div></section>` : ''}
@@ -255,6 +265,7 @@ async function loadHeroMatches(heroId, reset = false, token = requestToken) {
     if (token !== requestToken || selectedHeroId !== heroId) return;
     const selectedMatches = matches.filter((match) => Number(match.hero_id) === heroId);
     histories.set(heroId, [...histories.get(heroId), ...selectedMatches]);
+    if (selectedMatches.length) counterAnalysis.delete(heroId);
     offsets.set(heroId, offset + matches.length);
     hasMore.set(heroId, matches.length === PAGE_SIZE);
     renderHeroDetail(heroId);
@@ -462,6 +473,9 @@ async function analyzeMatchups(heroId) {
       .sort((a, b) => b.losses - a.losses || (b.losses / b.played) - (a.losses / a.played));
   } catch (error) {
     state.error = error.message;
+    state.results = [...heroCounts.entries()].map(([id, value]) => ({ heroId: id, ...value }))
+      .filter((row) => row.played >= 3)
+      .sort((a, b) => b.losses - a.losses || (b.losses / b.played) - (a.losses / a.played));
   } finally {
     state.loading = false;
     if (selectedHeroId === heroId) renderHeroDetail(heroId);
