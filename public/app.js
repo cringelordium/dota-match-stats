@@ -1,4 +1,17 @@
 const form = document.querySelector('#match-form');
+const input = document.querySelector('#match-id');
+const status = document.querySelector('#status');
+const result = document.querySelector('#result');
+const loadHistoryButton = document.querySelector('#load-history');
+const loadMoreButton = document.querySelector('#load-more');
+const historyElement = document.querySelector('#history');
+const heroSummary = document.querySelector('#hero-summary');
+const profileStatus = document.querySelector('#profile-status');
+const PAGE_SIZE = 50;
+let matchHistory = [];
+let historyOffset = 0;
+let heroNames = {};
+const formatNumber = (n) => new Intl.NumberFormat('ru-RU').format(n ?? 0);
 const formatDuration = (seconds = 0) => `${Math.floor(seconds / 60)} мин ${seconds % 60} сек`;
 function escapeHtml(value = '') { return String(value).replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[c]); }
 
