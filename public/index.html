@@ -4,40 +4,38 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101720">
-  <title>Dota Match Stats</title>
+  <title>Dota Carry Stats — Naga, Terrorblade, Phantom Lancer</title>
+  <meta name="description" content="Подробная статистика матчей Naga Siren, Terrorblade и Phantom Lancer для одного Dota 2 аккаунта.">
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/profile.css">
-  <script src="/app.js?v=hero-stats-2" defer></script>
+  <script src="/app.js?v=three-hero-dashboard-1" defer></script>
 </head>
 <body>
   <main class="page">
     <header class="header">
       <div class="brand-mark" aria-hidden="true">D</div>
-      <div><p class="eyebrow">DOTA 2 · MATCH INSIGHTS</p><h1>Моя статистика Dota 2</h1></div>
+      <div>
+        <p class="eyebrow">DOTA 2 · HERO PERFORMANCE</p>
+        <h1>Статистика по трём героям</h1>
+      </div>
     </header>
+
     <section class="profile-card" aria-labelledby="profile-title">
       <div class="section-heading">
-        <div><p class="eyebrow">ЛИЧНЫЙ ПРОФИЛЬ</p><h2 id="profile-title">Матчи и статистика по героям</h2></div>
-        <button id="load-history" type="button">Загрузить мои матчи</button>
+        <div>
+          <p class="eyebrow">ЛИЧНЫЙ ПРОФИЛЬ · STEAM ID 147730644</p>
+          <h2 id="profile-title">Выбери героя</h2>
+        </div>
       </div>
-      <p class="profile-note">ID профиля: 147730644. Сейчас доступна статистика только этого аккаунта, она видна посетителям сайта. История загружается по 50 матчей; средние обновляются с каждой страницей.</p>
-      <div id="hero-summary" class="hero-summary" hidden></div>
-      <div id="history" class="history"></div>
-      <button id="load-more" class="load-more" type="button" hidden>Загрузить ещё 50 матчей</button>
+      <p class="profile-note">Здесь только матчи на Naga Siren, Terrorblade и Phantom Lancer. Нажми на портрет, чтобы открыть показатели и историю матчей героя.</p>
+      <p id="profile-status" class="status profile-status" role="status" aria-live="polite">Загружаю сводку по героям…</p>
+      <div id="hero-selectors" class="hero-selectors" aria-label="Выбор героя"></div>
+      <section id="hero-detail" class="hero-detail" aria-live="polite" hidden>
+        <div id="hero-detail-content"></div>
+        <button id="load-more" class="load-more" type="button" hidden>Загрузить ещё 50 матчей</button>
+      </section>
     </section>
-    <p id="profile-status" class="status" role="status" aria-live="polite"></p>
-    <section class="search-card" aria-labelledby="search-title">
-      <h2 id="search-title">Найдите матч по ID</h2>
-      <p>Откройте полную статистику любого матча по его ID.</p>
-      <form id="match-form">
-        <label class="sr-only" for="match-id">ID матча</label>
-        <input id="match-id" name="matchId" inputmode="numeric" autocomplete="off" placeholder="Например, 7779881234" required>
-        <button type="submit">Показать матч</button>
-      </form>
-      <p class="hint">ID можно скопировать из ссылки на страницу матча.</p>
-    </section>
-    <p id="status" class="status" role="status" aria-live="polite"></p>
-    <section id="result" class="result" hidden aria-live="polite"></section>
+
     <footer>Данные предоставлены <a href="https://www.opendota.com/" target="_blank" rel="noreferrer">OpenDota</a></footer>
   </main>
 </body>
