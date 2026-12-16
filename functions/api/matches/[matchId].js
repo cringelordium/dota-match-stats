@@ -12,6 +12,7 @@ export async function onRequest({ params, env }) {
   try {
     const response = await fetch(url, {
       headers: { accept: 'application/json' },
+      cf: { cacheTtl: 86400, cacheEverything: true },
     });
 
     if (!response.ok) {
@@ -34,7 +35,7 @@ export async function onRequest({ params, env }) {
     return new Response(response.body, {
       headers: {
         'content-type': 'application/json; charset=utf-8',
-        'cache-control': 'no-store',
+        'cache-control': 'public, max-age=3600',
       },
     });
   } catch {
