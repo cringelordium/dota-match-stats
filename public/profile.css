@@ -110,3 +110,118 @@
 .table-wrap{overflow:auto}.table-note{font-size:11px;color:var(--muted);line-height:1.5;margin:12px 0 0}
 @media(max-width:900px){.metric-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.hero-selectors{gap:9px}.hero-card{gap:9px;padding:10px}.hero-portrait{width:82px;height:54px}.hero-card-copy strong{font-size:13px}.hero-card-copy span{font-size:10px}}
 @media(max-width:620px){.page{padding-top:38px}.profile-card,.result{padding:19px}.section-heading{align-items:flex-start;flex-direction:column}.hero-selectors{grid-template-columns:1fr}.hero-card{min-height:88px}.hero-portrait{width:104px;height:60px}.hero-card-copy strong{font-size:15px}.hero-card-copy span{font-size:12px}.hero-card-record{font-size:12px}.detail-heading{align-items:flex-start}.detail-portrait{width:112px;height:64px}.detail-heading h3{font-size:20px}.metric-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.hero-metric{padding:11px}.hero-metric strong{font-size:16px}.side-lane{grid-template-columns:1fr}.analysis-grid{grid-template-columns:1fr}.trend-heading{flex-direction:column}.chart-legend{font-size:10px}.history-heading{align-items:flex-start;flex-direction:column}.history-table table{min-width:1010px}.match-dialog{padding:17px}.match-dialog-head h2{font-size:19px}.purchase-timeline{grid-template-columns:1fr}}
+
+/* ILLUSIONIST'S ASYLUM — centered, cold-toned visual theme */
+.profile-card,.result{
+  position:relative;overflow:hidden;margin-bottom:8px;padding:clamp(20px,3.4vw,42px);
+  background:linear-gradient(145deg,#16151deF,#0e0f15f5 70%);
+  border:1px solid #37323f;border-radius:5px;
+  box-shadow:0 28px 85px #0008,0 0 50px #b7a5d409;
+}
+.profile-card::before{
+  position:absolute;top:0;left:50%;width:min(620px,80%);height:1px;content:"";
+  transform:translateX(-50%);background:linear-gradient(90deg,transparent,#b9a9d0aa,transparent);
+}
+.section-heading{justify-content:center;text-align:center}
+.section-heading h2{font:600 31px 'Cormorant Garamond',Georgia,serif;letter-spacing:.04em}
+.profile-note{max-width:760px;margin:18px auto 4px;text-align:center}
+.profile-status{margin:12px auto 18px;text-align:center}
+.hero-selectors{gap:16px;margin-top:24px}
+.hero-card{
+  min-height:0;flex-direction:column;gap:11px;padding:12px;
+  border:1px solid #302d39;border-radius:4px;
+  background:linear-gradient(160deg,#15151d,#0c0d12 72%);
+  box-shadow:inset 0 0 30px #c5b5e508;
+}
+.hero-card:hover,.hero-card.selected{border-color:#a79abe;background:linear-gradient(160deg,#211e2a,#101116 72%);transform:translateY(-3px)}
+.hero-card.selected{box-shadow:0 0 0 1px #b7a8d635,0 8px 35px #9f8fbe17}
+.hero-portrait{width:100%;height:128px;border-radius:2px;object-position:center 25%;filter:saturate(.68) contrast(1.05);transition:filter .2s}
+.hero-card:hover .hero-portrait,.hero-card.selected .hero-portrait{filter:saturate(.9) contrast(1.08)}
+.hero-card-copy{align-items:center;gap:5px;text-align:center}
+.hero-card-copy strong{font:600 21px 'Cormorant Garamond',Georgia,serif;letter-spacing:.025em}
+.hero-card-copy span{font-size:11px;color:#aaa5b2}
+.hero-card-record{color:var(--ice);font-size:11px;letter-spacing:.12em}
+.hero-detail{margin-top:34px;padding-top:30px;border-color:#36323f}
+.detail-heading{flex-direction:column;gap:12px;margin-bottom:22px;text-align:center}
+.detail-heading h3{font:600 35px 'Cormorant Garamond',Georgia,serif;letter-spacing:.035em}
+.detail-portrait{width:176px;height:98px;border:1px solid #4a4357;border-radius:3px;filter:saturate(.72)}
+.metric-grid{gap:9px}
+.hero-metric{align-items:center;text-align:center;padding:14px 10px;background:linear-gradient(145deg,#15151d,#0d0e13);border:1px solid #302d39;border-radius:3px}
+.hero-metric>span{color:#aaa5b2;letter-spacing:.045em}
+.hero-metric strong{font:600 24px 'Cormorant Garamond',Georgia,serif;color:#e6e1eb}
+.hero-metric small{color:#878291}
+.side-lane>div,.trend-panel,.analysis-panel,.dialog-section{background:linear-gradient(145deg,#14141b,#0e0f14);border-color:#302d39;border-radius:4px;text-align:center}
+.side-lane h4,.trend-panel h4,.history-heading h4,.analysis-panel h4,.dialog-section h3{font:600 21px 'Cormorant Garamond',Georgia,serif;letter-spacing:.04em}
+.tag-list{justify-content:center}
+.tag-list span{background:#1b1922;color:#c9c3d1;border:1px solid #302d39;border-radius:2px}
+.trend-heading{justify-content:center;text-align:center}
+.trend-heading p,.history-heading p{color:#928d9a}
+.chart-legend{color:#b1acb8}
+.legend-gpm{background:var(--rose)}.legend-xpm{background:var(--ice)}
+.chart-grid{stroke:#383441}
+.sparkline circle{fill:#e7e1ed}
+.history-heading{align-items:center;text-align:center}
+.history-heading h4{font-size:26px}
+.page-chip{color:var(--ice);letter-spacing:.08em}
+.history-table{border-color:#393440;border-radius:3px;background:#0c0d12}
+.history-table table{min-width:1100px}
+.history-table th,.timing-table th,.detail-player-table th{background:#191820;color:#c8bddc}
+.history-table td,.history-table th,.timing-table td,.timing-table th,.detail-player-table td,.detail-player-table th{text-align:center;border-color:#2d2a34}
+.match-link{color:var(--ice)}
+.win{color:var(--green)}.loss{color:var(--rose)}
+.extra-grid{background:#111117;border-color:#494152}
+.extra-grid b{color:var(--text)}
+.analysis-panel>p{margin-inline:auto;max-width:560px}
+.counter-results{justify-content:center}
+.analysis-status{color:#9893a2}
+.analysis-button{background:linear-gradient(120deg,#bcaed5,#9085a8);border-color:#817398;color:#100f15}
+.timing-table{border-color:#393440}
+.timing-table table{margin:0 auto}
+.match-dialog{background:linear-gradient(145deg,#17161e,#0b0c11);border-color:#51475f;border-radius:5px}
+.match-dialog-head{position:relative;justify-content:center;text-align:center}
+.match-dialog-head h2{font:600 30px 'Cormorant Garamond',Georgia,serif;letter-spacing:.04em}
+.dialog-close{position:absolute;top:0;right:0;border-color:#45404e;background:#111117;color:#d6cee1;border-radius:3px}
+.match-summary{text-align:center;color:#b7b1be}
+.detail-player-table{min-width:880px}
+.detail-player-table td:first-child{font-weight:600;color:#e2dce9}
+.own-player{background:#1c2026;color:var(--ice)}
+.own-player td:first-child{color:var(--ice)}
+.item-chip{background:#201e27;color:#d2cbd9;border:1px solid #393440;border-radius:2px}
+.item-chip-list{justify-content:center;max-width:300px;margin:0 auto}
+.player-more summary,.match-extra summary{color:var(--accent)}
+.player-more-grid span{align-items:center}
+.player-more-grid b{color:#e6e1eb}
+.purchase-timeline>div{justify-content:center;background:#18171e;border:1px solid #302d39}
+.purchase-timeline time{color:var(--ice)}
+.loading-state,.error-state{background:#121219;border:1px solid #302d39}
+.error-state{color:var(--rose)}
+.load-more{display:block;margin:22px auto 0;background:linear-gradient(120deg,#bcaed5,#9085a8);border-color:#817398;color:#100f15}
+footer{color:#878291}
+footer a{color:var(--ice)}
+@media(max-width:900px){.hero-portrait{height:105px}.hero-card-copy strong{font-size:19px}.metric-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:620px){
+  .profile-card,.result{padding:18px}
+  .section-heading{align-items:center;flex-direction:column}
+  .section-heading h2{font-size:28px}
+  .hero-selectors{grid-template-columns:1fr;gap:10px}
+  .hero-card{display:grid;grid-template-columns:112px 1fr auto;min-height:90px;gap:11px;padding:9px;text-align:left}
+  .hero-portrait{grid-row:1;grid-column:1;width:112px;height:66px}
+  .hero-card-copy{grid-row:1;grid-column:2;align-items:flex-start;text-align:left}
+  .hero-card-copy strong{font-size:20px}
+  .hero-card-copy span{font-size:10px}
+  .hero-card-record{grid-row:1;grid-column:3;font-size:10px}
+  .detail-heading{align-items:center}
+  .detail-portrait{width:138px;height:78px}
+  .detail-heading h3{font-size:31px}
+  .metric-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .hero-metric{padding:10px 7px}
+  .hero-metric strong{font-size:21px}
+  .side-lane{grid-template-columns:1fr}
+  .trend-heading{align-items:center}
+  .chart-legend{justify-content:center}
+  .history-heading{align-items:center}
+  .match-dialog{padding:17px}
+  .match-dialog-head h2{font-size:25px}
+  .purchase-timeline{grid-template-columns:1fr}
+  .dialog-section{padding:12px}
+}
