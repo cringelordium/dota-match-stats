@@ -82,3 +82,22 @@ async function loadMatches(reset=false) {
     loadMoreButton.hidden=matches.length<PAGE_SIZE;
     profileStatus.textContent=matches.length?`Загружено матчей: ${formatNumber(matchHistory.length)}.`:'Больше матчей не найдено.';
   }catch(e){profileStatus.textContent=e.message;}
+
+  } catch (error) { profileStatus.textContent = error.message; }
+  finally { loadHistoryButton.disabled = false; loadMoreButton.disabled = false; }
+}
+
+loadHistoryButton.addEventListener('click', () => loadMatches(true));
+loadMoreButton.addEventListener('click', () => loadMatches());
+
+form.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const matchId = input.value.trim();
+  if (!/^\d{1,20}$/.test(matchId)) { status.textContent = 'ID матча должен содержать только цифры.'; result.hidden = true; return; }
+  status.textContent = 'Загружаю данные матча…';
+  result.hidden = true;
+  form.querySelector('button').disabled = true;
+  try { renderMatch(await fetchMatch(matchId)); status.textContent = ''; }
+  catch (error) { status.textContent = error.message; }
+  finally { form.querySelector('button').disabled = false; }
+});
