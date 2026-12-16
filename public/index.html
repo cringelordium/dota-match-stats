@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101720">
+  <title>Dota Match Stats</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <main class="page">
+    <header class="header">
+      <div class="brand-mark" aria-hidden="true">D</div>
+      <div><p class="eyebrow">DOTA 2 · MATCH INSIGHTS</p><h1>Статистика матча</h1></div>
+    </header>
+    <section class="search-card" aria-labelledby="search-title">
+      <h2 id="search-title">Найдите матч</h2>
+      <p>Введите ID матча Dota 2, чтобы посмотреть основные итоги.</p>
+      <form id="match-form">
+        <label class="sr-only" for="match-id">ID матча</label>
+        <input id="match-id" name="matchId" inputmode="numeric" autocomplete="off" placeholder="Например, 7779881234" required>
+        <button type="submit">Показать матч</button>
+      </form>
+      <p class="hint">ID можно скопировать из ссылки на страницу матча.</p>
+    </section>
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+    <section id="result" class="result" hidden aria-live="polite"></section>
+    <footer>Данные предоставлены <a href="https://www.opendota.com/" target="_blank" rel="noreferrer">OpenDota</a></footer>
+  </main>
+</body>
+</html>
