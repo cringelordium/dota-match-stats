@@ -1,30 +1,57 @@
 # Dota Match Stats
 
-Небольшое веб-приложение для просмотра статистики матча Dota 2 по ID. Данные загружаются из OpenDota.
+A small Dota 2 match statistics viewer built as a portfolio project. It uses the OpenDota API and is deployed on Cloudflare Pages.
 
-## Локальный запуск
+**Live demo:** https://dota-match-stats.pages.dev/
 
-Нужен Node.js 20 или новее.
+The interface is currently in Russian. This project is a work in progress.
 
-```powershell
-npm install
-npm run dev
-```
+## Features
 
-Откройте адрес, который покажет Wrangler в терминале (обычно `http://localhost:8788`).
+- Look up a match by its ID and view team scores, match duration, start time, player teams, heroes, K/D/A, and GPM.
+- Browse match history for one configured Steam account (ID 147730644), 50 matches at a time.
+- Compare per-hero win rate, KDA, average GPM, average XPM, and last hits against the account's overall averages.
+- Cache profile history at the Cloudflare edge for five minutes to reduce repeated upstream requests.
 
-Ключ OpenDota необязателен. Чтобы задать его для локальной разработки, скопируйте `.dev.vars.example` в `.dev.vars` и укажите значение `OPENDOTA_API_KEY`. Файл `.dev.vars` исключён из Git.
+The profile endpoint currently serves this configured account to all visitors. Match details can be looked up by any visitor using a match ID. OpenDota data availability depends on profile privacy and match processing.
 
-## Размещение на Cloudflare Pages
+## Tech stack
 
-1. В Cloudflare откройте **Workers & Pages** и создайте приложение Pages через **Connect to Git**.
-2. Подключите GitHub и выберите приватный репозиторий `cringelordium/dota-match-stats`.
-3. Укажите папку сборки `public`. Команду сборки оставьте пустой: проект не требует сборки.
-4. Запустите первое размещение. Cloudflare Pages использует файлы сайта из `public/`, а функцию API найдёт в `functions/`.
-5. В настройках проекта добавьте `OPENDOTA_API_KEY` как переменную типа **Secret**, если решите использовать ключ. Для базового просмотра матчей он не нужен.
+- HTML, CSS, and vanilla JavaScript
+- Cloudflare Pages Functions
+- OpenDota REST API
+- Wrangler for local development
 
-После подключения GitHub новые коммиты в основной ветке будут автоматически размещаться на сайте. Значения секретов добавляются в настройках Cloudflare и не хранятся в GitHub.
+## Run locally
 
-## Как запрашиваются данные
+Requirements: Node.js 20 or newer.
 
-Браузер обращается к `/api/matches/{match_id}`. Функция `functions/api/matches/[matchId].js` проверяет ID и пересылает запрос в `https://api.opendota.com/api/matches/{match_id}`. Ключ, если задан, добавляется только на стороне функции.
+    npm install
+    npm run dev
+
+Wrangler prints the local URL (usually http://localhost:8788).
+
+## Environment variables
+
+An OpenDota API key is optional. Basic requests work without one. To use a key locally, copy .dev.vars.example to .dev.vars and set OPENDOTA_API_KEY. The local .dev.vars file is ignored by Git.
+
+For Cloudflare Pages, add OPENDOTA_API_KEY in the project's environment variable settings and mark it as a secret. Never commit real keys or credentials. The repository contains only a blank example file.
+
+## Deploy on Cloudflare Pages
+
+Connect this GitHub repository to Cloudflare Pages with these settings:
+
+- Framework preset: None
+- Build command: leave empty
+- Build output directory: public
+- Functions directory: functions/ (detected automatically)
+
+Cloudflare Pages builds the static interface and deploys the Functions alongside it. New commits on the production branch trigger a deployment.
+
+## API flow
+
+The browser calls same-origin /api routes. Cloudflare Pages Functions validate the input, optionally attach the server-side OpenDota key, and forward requests to OpenDota. The key is never sent to the browser.
+
+## License
+
+No license has been added yet. Contact the author before reusing or redistributing this project.
