@@ -6,17 +6,29 @@
   <meta name="theme-color" content="#101720">
   <title>Dota Match Stats</title>
   <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/profile.css">
   <script src="/app.js" defer></script>
 </head>
 <body>
   <main class="page">
     <header class="header">
       <div class="brand-mark" aria-hidden="true">D</div>
-      <div><p class="eyebrow">DOTA 2 · MATCH INSIGHTS</p><h1>Статистика матча</h1></div>
+      <div><p class="eyebrow">DOTA 2 · MATCH INSIGHTS</p><h1>Моя статистика Dota 2</h1></div>
     </header>
+    <section class="profile-card" aria-labelledby="profile-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">ЛИЧНЫЙ ПРОФИЛЬ</p><h2 id="profile-title">Матчи и статистика по героям</h2></div>
+        <button id="load-history" type="button">Загрузить мои матчи</button>
+      </div>
+      <p class="profile-note">Steam ID: 147730644. История загружается по 50 матчей; средние обновляются с каждой страницей.</p>
+      <div id="hero-summary" class="hero-summary" hidden></div>
+      <div id="history" class="history"></div>
+      <button id="load-more" class="load-more" type="button" hidden>Загрузить ещё 50 матчей</button>
+    </section>
+    <p id="profile-status" class="status" role="status" aria-live="polite"></p>
     <section class="search-card" aria-labelledby="search-title">
-      <h2 id="search-title">Найдите матч</h2>
-      <p>Введите ID матча Dota 2, чтобы посмотреть основные итоги.</p>
+      <h2 id="search-title">Найдите матч по ID</h2>
+      <p>Откройте полную статистику любого матча по его ID.</p>
       <form id="match-form">
         <label class="sr-only" for="match-id">ID матча</label>
         <input id="match-id" name="matchId" inputmode="numeric" autocomplete="off" placeholder="Например, 7779881234" required>
